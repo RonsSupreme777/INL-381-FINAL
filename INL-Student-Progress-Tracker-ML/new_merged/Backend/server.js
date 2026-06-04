@@ -129,5 +129,27 @@ app.get("/my-data", auth, async (req, res) => {
     res.status(500).send(err.message);
   }
 });
+app.get("/risk-prediction/:studentId", auth, async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.studentId);
+    if (!student) return res.status(404).json({ error: "Student not found" });
 
+    const processedStudent = calculateStudentData(student);
+    
+    const riskScore = processedStudent.Risk_Score;
+    const riskLevel = riskScore >= 50 ? 1 : 0;
+    const classification = riskLevel === 1 ? "High Risk" : "Low Risk";
+    const confidence = riskLevel === 1 ? riskScore : 100 - riskScore;
+
+    res.json({
+      studentId: req.params.studentId,
+      risk_level: riskLevel,
+      classification: classification,
+      confidence: confidence,
+      risk_probability: riskScore,
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Prediction failed", detail: err.message });
+  }
+});
 app.listen(5000, () => console.log("🚀 Server running on port 5000"));
